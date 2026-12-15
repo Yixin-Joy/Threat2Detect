@@ -1,14 +1,12 @@
 # Threat2Detect
 
-课程项目：从威胁报告提取有原文证据的行为，映射 ATT&CK，检索并逐条件分析 Sigma 规则；对另行取得的静态日志运行所选规则，分别报告“做法适用”与“日志实际命中”。目前已有通过固定 JSON 接口串联的命令行原型和小规模已确认样本，判断仍需人工复核。
+Threat2Detect is a course project that extracts evidence-grounded behaviors from threat reports, maps them to MITRE ATT&CK, retrieves and conditionally assesses Sigma rules, and executes selected rules on separately obtained static logs. It reports procedure applicability and actual event hits separately. The repository currently contains a command-line prototype connected through fixed JSON interfaces and a small reviewed evaluation sample; all judgments still require human review.
 
-完整课程报告见 [COMP7503_Threat2Detect_Full_Report.docx](report/COMP7503_Threat2Detect_Full_Report.docx)。
+## Start Here
 
-## 从这里开始
+Begin with the [reading guide](READING_GUIDE.md), then consult the [project handoff](docs/PROJECT_HANDOFF.md), [interface contract](docs/INTERFACE_CONTRACT.md), and [team start checklist](docs/TEAM_START.md) according to your role. The [project structure](docs/PROJECT_STRUCTURE.md) defines file ownership, the [three-stage pipeline runbook](docs/PIPELINE_RUNBOOK.md) provides the unified commands, and the [Sigma Agent runbook](docs/SIGMA_AGENT_RUNBOOK.md) documents the tool-decision loop. The [development log](DEVELOPMENT_LOG.md) records each iteration and remaining issues.
 
-先读[阅读指引](READING_GUIDE.md)，再按角色读[项目总说明](docs/PROJECT_HANDOFF.md)、[接口契约](docs/INTERFACE_CONTRACT.md)和[组员启动清单](docs/TEAM_START.md)。[目录约定](docs/PROJECT_STRUCTURE.md)说明文件归属；[三段流水线](docs/PIPELINE_RUNBOOK.md)给出统一运行命令，[Sigma Agent](docs/SIGMA_AGENT_RUNBOOK.md)说明工具决策循环。[开发日志](DEVELOPMENT_LOG.md)记录每轮改动与遗留问题。
-
-## 获取数据与运行
+## Data and Setup
 
 ```powershell
 git clone --recurse-submodules https://github.com/Yixin-Joy/Threat2Detect.git
@@ -20,12 +18,31 @@ python tools/inspect_dataset.py
 python tools/analyze_otrf_background.py
 ```
 
-`data/sigma` 和 `data/Security-Datasets` 是锁定提交的 Git 子模块；普通 `git clone` 后还需运行 `git submodule update --init --recursive`。OTRF 上游 ZIP 已在子模块中；盘点脚本会在本地未解压时直接读 ZIP。`data/attack/enterprise-attack-20.0.json`、CISA PDF 与已处理的文本在本仓库中。Ollama 原型的模型下载与运行见[原型说明](docs/POC_RUNBOOK.md)。
+The repository uses two pinned Git submodules for external data:
 
-目前确认的样本：AA25-266A 的 4 条行为映射、4 条报告 × Sigma 规则条件判断，以及 6 组 OTRF 事件 × 规则人工条件推演。所选 3 条 Sigma 规则现可在 OTRF 静态日志上[离线执行](docs/OFFLINE_SIGMA_RUNBOOK.md)；背景候选事件不等于已证实良性。CISA 官方映射只用于盲标后的报告级对照，不作为行为级理由。
+- `data/sigma` points to `SigmaHQ/sigma` at commit `05d1031f537e830b76da53bae2400c5814c89165`. This snapshot contains 3,161 YAML detection rules, including 2,816 rules with ATT&CK technique tags used for retrieval.
+- `data/Security-Datasets` points to `OTRF/Security-Datasets` at commit `d9d40ef123d2c87d5d3df28c96bcab4f0faccc87`, including the `LSASS_campaign_06` dataset used for local rule execution.
 
-独立的[候选规则生成与验证模块](docs/RULE_GENERATION_RUNBOOK.md)现支持本机模型生成、受限语法检查、指定事件执行和有限反馈修订；生成结果仍为待审候选，不自动部署。
+After a regular clone, retrieve these pinned data sets with:
 
-[主控 Case Agent](docs/CASE_AGENT_RUNBOOK.md)通过 `case_agent.py` 管理状态、工具动作、共享模型调用预算与人审队列，可按用户配置调用可选规则生成；原 `pipeline.py` 固定流水线继续可用。
+```powershell
+git submodule update --init --recursive
+```
 
-主控的 `search_rules` 已接入优化后的 Sigma 检索：精确 ATT&CK tag 召回、平台和事件类别过滤、IDF 加权、规则状态与 selector 条件降权，并使用稳定的候选 ID。AA25-266A 的四条人工规则回归中，Recall@5 从 0.25 提升到 0.75，MRR 从 0.3385 提升到 0.5875，Top-10 错误平台候选从 7 降到 0。该样本规模很小，不能据此计算 precision 或总体准确率。
+The OTRF ZIP files remain inside the submodule and can be read directly by the inspection scripts without previous extraction. The repository also directly stores `data/attack/enterprise-attack-20.0.json`, the CISA report PDFs and extracted text under `data/reports/`, reviewed annotations under `data/annotations/`, and the retrieval and execution outputs under `artifacts/runs/`. Model download and execution instructions for the Ollama prototype are in the [POC runbook](docs/POC_RUNBOOK.md).
+
+## Reviewed Sample
+
+The reviewed sample currently covers four behavior mappings for AA25-266A, four report–Sigma rule condition judgments, and six reviewed OTRF event–rule cases. Three selected Sigma rules can be executed offline on the static OTRF logs as documented in the [offline execution runbook](docs/OFFLINE_SIGMA_RUNBOOK.md). Background candidate events are not confirmed benign. CISA's official mapping is used only for report-level comparison after blind labeling, not as behavior-level ground truth.
+
+## Candidate Rule Generation
+
+The independent [candidate rule generation and validation module](docs/RULE_GENERATION_RUNBOOK.md) supports local model generation, restricted grammar checks, execution on selected events, and a limited feedback-revision loop. Generated results remain candidates for review and are never deployed automatically.
+
+## Case Agent
+
+The [Case Agent](docs/CASE_AGENT_RUNBOOK.md), implemented through `case_agent.py`, manages state, tool actions, shared model-call budgets, and human-review queues. It can invoke optional rule generation according to user configuration. The original fixed `pipeline.py` remains available.
+
+## Optimized Sigma Retrieval
+
+The Case Agent's `search_rules` tool uses the optimized Sigma retriever: exact ATT&CK tag recall, platform and event-category filtering, IDF-weighted ranking, rule-status and selector-condition down-weighting, and stable candidate IDs. On the four manually reviewed AA25-266A rules, Recall@5 increased from 0.25 to 0.75, MRR increased from 0.3385 to 0.5875, and incorrect-platform candidates in the top 10 decreased from 7 to 0. This sample is too small to estimate precision or overall accuracy.
