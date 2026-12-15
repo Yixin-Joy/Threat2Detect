@@ -2,6 +2,8 @@
 
 Threat2Detect is a course project that extracts evidence-grounded behaviors from threat reports, maps them to MITRE ATT&CK, retrieves and conditionally assesses Sigma rules, and executes selected rules on separately obtained static logs. It reports procedure applicability and actual event hits separately. The repository currently contains a command-line prototype connected through fixed JSON interfaces and a small reviewed evaluation sample; all judgments still require human review.
 
+The final submitted version is maintained on the `main` branch of the original repository: [Tian1-2/Threat2Detect](https://github.com/Tian1-2/Threat2Detect/tree/main).
+
 ## Start Here
 
 Begin with the [reading guide](READING_GUIDE.md), then consult the [project handoff](docs/PROJECT_HANDOFF.md), [interface contract](docs/INTERFACE_CONTRACT.md), and [team start checklist](docs/TEAM_START.md) according to your role. The [project structure](docs/PROJECT_STRUCTURE.md) defines file ownership, the [three-stage pipeline runbook](docs/PIPELINE_RUNBOOK.md) provides the unified commands, and the [Sigma Agent runbook](docs/SIGMA_AGENT_RUNBOOK.md) documents the tool-decision loop. The [development log](DEVELOPMENT_LOG.md) records each iteration and remaining issues.
@@ -9,7 +11,7 @@ Begin with the [reading guide](READING_GUIDE.md), then consult the [project hand
 ## Data and Setup
 
 ```powershell
-git clone --recurse-submodules https://github.com/Yixin-Joy/Threat2Detect.git
+git clone --branch main --recurse-submodules https://github.com/Tian1-2/Threat2Detect.git
 cd Threat2Detect
 python -m pip install -r requirements-poc.txt
 python -m pytest -q
